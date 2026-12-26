@@ -1,4 +1,4 @@
-export type UserRole = 'auditor' | 'institute';
+export type UserRole = 'auditor';
 
 export interface DemoUser {
   id: string;
@@ -8,7 +8,6 @@ export interface DemoUser {
   title: string;
   reference: string;
   avatarUrl?: string;
-  instituteId?: string; // Scopes institute users strictly to their own institute
 }
 
 export interface AuditorProfile {
@@ -28,29 +27,6 @@ export interface AuditorProfile {
   cpdHoursRequired: number;
   cpdCycle: string;
   avatarUrl?: string;
-}
-
-export interface InstituteProfile {
-  id: string;
-  reference: string;
-  providerName: string;
-  centreName: string;
-  accreditationStatus: 'Accredited' | 'Conditional' | 'Renewal In Progress' | 'Suspended';
-  certificateNumber: string;
-  validFrom: string;
-  validUntil: string;
-  renewalWindow: string;
-  address: string;
-  city: string;
-  country: string;
-  portProximity: string;
-  primaryContactName: string;
-  primaryContactRole: string;
-  email: string;
-  phone: string;
-  website: string;
-  approvedCourses: { code: string; title: string; stream: string; validUntil: string; maxIntake: number }[];
-  campusImageUrl?: string;
 }
 
 export type AuditStatus = 'Upcoming' | 'In Progress' | 'Pending Review' | 'Completed';
@@ -199,45 +175,6 @@ export interface FindingRecord {
   reviewedBy?: string;
 }
 
-export type DocumentReviewStatus =
-  | 'Not Submitted'
-  | 'Submitted'
-  | 'Under Review'
-  | 'Accepted'
-  | 'Rejected'
-  | 'Requires Revision';
-
-export interface DocumentAttachment {
-  id: string;
-  fileName: string;
-  fileType: 'pdf' | 'docx' | 'xlsx' | 'image';
-  fileSizeLabel: string;
-  uploadedAt: string;
-  uploadedBy: string;
-  previewUrl?: string;
-}
-
-export interface AuditDocumentRequirement {
-  id: string;
-  auditId: string;
-  auditRef: string;
-  instituteId: string;
-  streamCode: string;
-  streamName: string;
-  sectionTitle: string;
-  category: string;
-  title: string;
-  description: string;
-  mandatory: boolean;
-  allowMultiple: boolean;
-  allowReplace: boolean;
-  acceptedFormats: string;
-  dueDate: string;
-  status: DocumentReviewStatus;
-  auditorComments?: string;
-  attachments: DocumentAttachment[];
-}
-
 export interface TravelSegment {
   id: string;
   type: 'Flight' | 'Rail' | 'Transfer';
@@ -298,18 +235,16 @@ export interface SyncQueueItem {
   id: string;
   label: string;
   createdAt: string;
-  entity: 'checklist' | 'evidence' | 'document' | 'cap' | 'finding' | 'travel';
+  entity: 'checklist' | 'evidence' | 'finding' | 'travel';
 }
 
 export interface MtiaasState {
   auditorProfile: AuditorProfile;
-  instituteProfile: InstituteProfile;
   audits: AuditRecord[];
   questions: ChecklistQuestion[];
   responses: Record<string, ChecklistResponse>; // keyed by questionId
   evidence: EvidenceItem[];
   findings: FindingRecord[];
-  documents: AuditDocumentRequirement[];
   travel: TravelItinerary[];
   notifications: AppNotification[];
   syncQueue: SyncQueueItem[];

@@ -14,7 +14,7 @@ import { useApp } from '../../context/AppContext';
 import { Card, ProgressRing, SafeImage, SectionHeading, StatusText } from '../../components/ui';
 
 export const AuditorDashboard: React.FC = () => {
-  const { user, state, getAuthorizedAudits, getScopedFindings, getRoleNotifications } = useApp();
+  const { user, state, getAuthorizedAudits, getScopedFindings, getRoleNotifications, markNotificationRead } = useApp();
   const navigate = useNavigate();
 
   const audits = getAuthorizedAudits();
@@ -252,7 +252,10 @@ export const AuditorDashboard: React.FC = () => {
                 <button
                   key={n.id}
                   type="button"
-                  onClick={() => navigate(n.targetRoute)}
+                  onClick={() => {
+                    markNotificationRead(n.id);
+                    navigate(n.targetRoute);
+                  }}
                   className="w-full p-3.5 text-left flex items-start gap-3 hover:bg-[#F8FAFC] first:rounded-t-2xl last:rounded-b-2xl"
                 >
                   <Bell

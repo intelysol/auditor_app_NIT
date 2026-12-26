@@ -42,7 +42,13 @@ export const authService = {
   getSession(): DemoUser | null {
     try {
       const raw = localStorage.getItem(SESSION_KEY);
-      return raw ? (JSON.parse(raw) as DemoUser) : null;
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as Partial<DemoUser>;
+      if (parsed.role !== 'auditor') {
+        localStorage.removeItem(SESSION_KEY);
+        return null;
+      }
+      return parsed as DemoUser;
     } catch {
       return null;
     }
@@ -55,16 +61,11 @@ export const authService = {
       localStorage.setItem(SESSION_KEY, JSON.stringify(user));
       return user;
     }
-    if (normalized === 'institute@mtiaas.demo' && password === 'Demo@123') {
-      const user = DEMO_USERS.institute;
-      localStorage.setItem(SESSION_KEY, JSON.stringify(user));
-      return user;
-    }
-    throw new Error('Invalid prototype credentials. Use auditor@mtiaas.demo or institute@mtiaas.demo with Demo@123.');
+    throw new Error('Invalid prototype credentials. Use auditor@mtiaas.demo with Demo@123.');
   },
-  async loginAsRole(role: UserRole): Promise<DemoUser> {
+  async loginAsRole(_role: UserRole = 'auditor'): Promise<DemoUser> {
     await wait(180);
-    const user = DEMO_USERS[role];
+    const user = DEMO_USERS.auditor;
     localStorage.setItem(SESSION_KEY, JSON.stringify(user));
     return user;
   },

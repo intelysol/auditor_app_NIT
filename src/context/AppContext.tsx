@@ -1,10 +1,8 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import {
   AppNotification,
-  AuditDocumentRequirement,
   ChecklistResponse,
   DemoUser,
-  DocumentAttachment,
   EvidenceItem,
   FindingClassification,
   FindingRecord,
@@ -40,7 +38,7 @@ interface AppContextValue {
   addEvidence: (item: Omit<EvidenceItem, 'id' | 'capturedAt' | 'uploadedBy' | 'locked'>) => EvidenceItem;
   removeEvidence: (evidenceId: string) => void;
 
-  // Findings & CAP (Shared, role-aware)
+  // Findings & CAP (Auditor)
   createFindingDraft: (input: {
     auditId: string;
     questionId?: string;
@@ -55,23 +53,6 @@ interface AppContextValue {
   }) => FindingRecord;
   updateFindingNotes: (findingId: string, patch: Partial<Pick<FindingRecord, 'auditorObservation' | 'description' | 'status'>>) => void;
   reviewCapSubmission: (findingId: string, decision: 'accept' | 'reject', comments: string) => void;
-  submitCapResponse: (
-    findingId: string,
-    payload: {
-      rootCause: string;
-      correctiveAction: string;
-      targetDate: string;
-      attachments: { fileName: string; fileType: 'pdf' | 'image' | 'doc'; fileSizeLabel: string }[];
-    }
-  ) => void;
-
-  // Documents (Institute)
-  addDocumentAttachment: (
-    docReqId: string,
-    file: Omit<DocumentAttachment, 'id' | 'uploadedAt' | 'uploadedBy'>,
-    replaceExisting?: boolean
-  ) => void;
-  removeDocumentAttachment: (docReqId: string, attachmentId: string) => void;
 
   // Travel (Auditor)
   acknowledgeTravel: (travelId: string) => void;
@@ -80,12 +61,8 @@ interface AppContextValue {
   markNotificationRead: (notifId: string) => void;
   markAllNotificationsRead: (role: UserRole) => void;
 
-  // Institute editable contact info
-  updateInstituteContact: (patch: { primaryContactName: string; primaryContactRole: string; phone: string; website: string }) => void;
-
   // Scoped helpers
   getAuthorizedAudits: () => MtiaasState['audits'];
-  getScopedDocuments: () => AuditDocumentRequirement[];
   getScopedFindings: () => FindingRecord[];
   getRoleNotifications: () => AppNotification[];
 }
@@ -134,10 +111,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return authed;
   }, []);
 
-  const switchRole = useCallback(async (role: UserRole) => {
-    const authed = await authService.loginAsRole(role);
+  const switchRole = useCallback(async (_role: UserRole = 'auditor') => {
+    const authed = await authService.loginAsRole('auditor');
     setUser(authed);
-    pushToast(`Switched demo session to ${role === 'auditor' ? 'Auditor Portal' : 'Training Institute Portal'}.`, 'info');
+    pushToast('Signed in to Auditor Portal demo session.', 'info');
     return authed;
   }, [pushToast]);
 
@@ -153,7 +130,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     pushToast('Prototype demo data restored to initial state.', 'success');
   }, [pushToast]);
 
-  const queueIfOffline = (label: string, entity: 'checklist' | 'evidence' | 'document' | 'cap' | 'finding' | 'travel') => {
+  const queueIfOffline = (label: string, entity: 'checklist' | 'evidence' | 'finding' | 'travel') => {
     if (!isOffline) return [];
     return [
       {
@@ -223,19 +200,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : a
         ),
         evidence: prev.evidence.map((ev) => (ev.auditId === auditId ? { ...ev, locked: true } : ev)),
-        notifications: [
-          {
-            id: `n-${Date.now()}`,
-            role: 'institute',
-            category: 'audit',
-            title: 'Audit Checklist Submitted',
-            message: `Field checklist for ${prev.audits.find((a) => a.id === auditId)?.reference ?? auditId} has been submitted for review.`,
-            timestamp: 'Just now',
-            read: false,
-            targetRoute: '/institute/audits',
-          },
-          ...prev.notifications,
-        ],
         syncQueue: [...prev.syncQueue, ...queueIfOffline(`Checklist submission (${auditId})`, 'checklist')],
       }));
       pushToast('Audit checklist submitted and evidence locked (simulated).', 'success');
@@ -311,20 +275,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setState((prev) => ({
         ...prev,
         findings: [record, ...prev.findings],
-        notifications: [
-          {
-            id: `n-${Date.now()}`,
-            role: 'institute',
-            category: 'finding',
-            title: `New Finding Issued — ${refNum}`,
-            message: `${input.classification}: ${input.title}`,
-            timestamp: 'Just now',
-            read: false,
-            targetRoute: '/institute/cap',
-            reference: refNum,
-          },
-          ...prev.notifications,
-        ],
         syncQueue: [...prev.syncQueue, ...queueIfOffline(`Finding ${refNum}`, 'finding')],
       }));
       pushToast(`Finding ${refNum} recorded through audit workflow.`, 'success');
@@ -347,150 +297,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const reviewCapSubmission = useCallback(
     (findingId: string, decision: 'accept' | 'reject', comments: string) => {
       const now = domainServices.formatNow();
-      setState((prev) => {
-        const finding = prev.findings.find((f) => f.id === findingId);
-        return {
-          ...prev,
-          findings: prev.findings.map((f) =>
-            f.id === findingId
-              ? {
-                  ...f,
-                  status: decision === 'accept' ? 'Closed' : 'CAP Rejected',
-                  auditorReviewComments: comments,
-                  reviewedAt: now,
-                  reviewedBy: user?.name ?? 'Capt. Henrik Lindholm',
-                }
-              : f
-          ),
-          notifications: finding
-            ? [
-                {
-                  id: `n-${Date.now()}`,
-                  role: 'institute',
-                  category: 'cap',
-                  title: decision === 'accept' ? `CAP Accepted — ${finding.reference}` : `CAP Rejected — ${finding.reference}`,
-                  message: comments || (decision === 'accept' ? 'Corrective action verified and closed.' : 'Please revise and resubmit.'),
-                  timestamp: 'Just now',
-                  read: false,
-                  targetRoute: '/institute/cap',
-                  reference: finding.reference,
-                },
-                ...prev.notifications,
-              ]
-            : prev.notifications,
-        };
-      });
-      pushToast(decision === 'accept' ? 'CAP accepted and finding closed.' : 'CAP rejected with feedback sent to institute.', decision === 'accept' ? 'success' : 'warning');
+      setState((prev) => ({
+        ...prev,
+        findings: prev.findings.map((f) =>
+          f.id === findingId
+            ? {
+                ...f,
+                status: decision === 'accept' ? 'Closed' : 'CAP Rejected',
+                auditorReviewComments: comments,
+                reviewedAt: now,
+                reviewedBy: user?.name ?? 'Capt. Henrik Lindholm',
+              }
+            : f
+        ),
+      }));
+      pushToast(decision === 'accept' ? 'CAP accepted and finding closed.' : 'CAP rejected with feedback recorded.', decision === 'accept' ? 'success' : 'warning');
     },
     [pushToast, user?.name]
-  );
-
-  const submitCapResponse = useCallback(
-    (
-      findingId: string,
-      payload: {
-        rootCause: string;
-        correctiveAction: string;
-        targetDate: string;
-        attachments: { fileName: string; fileType: 'pdf' | 'image' | 'doc'; fileSizeLabel: string }[];
-      }
-    ) => {
-      const now = domainServices.formatNow();
-      setState((prev) => {
-        const finding = prev.findings.find((f) => f.id === findingId);
-        return {
-          ...prev,
-          findings: prev.findings.map((f) =>
-            f.id === findingId
-              ? {
-                  ...f,
-                  status: 'CAP Submitted',
-                  capResponse: {
-                    rootCause: payload.rootCause,
-                    correctiveAction: payload.correctiveAction,
-                    targetDate: payload.targetDate,
-                    submittedBy: user?.name ?? 'Elena Rostova',
-                    submittedAt: now,
-                    attachments: payload.attachments.map((att, idx) => ({
-                      ...att,
-                      id: `ce-${Date.now()}-${idx}`,
-                      uploadedAt: now.slice(0, 10),
-                    })),
-                  },
-                }
-              : f
-          ),
-          notifications: finding
-            ? [
-                {
-                  id: `n-${Date.now()}`,
-                  role: 'auditor',
-                  category: 'cap',
-                  title: `CAP Submitted — ${finding.reference}`,
-                  message: `${finding.instituteName} submitted corrective action evidence for review.`,
-                  timestamp: 'Just now',
-                  read: false,
-                  targetRoute: '/auditor/findings',
-                  reference: finding.reference,
-                },
-                ...prev.notifications,
-              ]
-            : prev.notifications,
-          syncQueue: [...prev.syncQueue, ...queueIfOffline(`CAP ${finding?.reference ?? findingId}`, 'cap')],
-        };
-      });
-      pushToast('Corrective Action Plan submitted for auditor review.', 'success');
-    },
-    [isOffline, pushToast, user?.name]
-  );
-
-  const addDocumentAttachment = useCallback(
-    (
-      docReqId: string,
-      file: Omit<DocumentAttachment, 'id' | 'uploadedAt' | 'uploadedBy'>,
-      replaceExisting = false
-    ) => {
-      const now = domainServices.formatNow();
-      const newAtt: DocumentAttachment = {
-        ...file,
-        id: `att-${Date.now()}`,
-        uploadedAt: now,
-        uploadedBy: user?.name ?? 'Elena Rostova',
-      };
-      setState((prev) => ({
-        ...prev,
-        documents: prev.documents.map((doc) => {
-          if (doc.id !== docReqId) return doc;
-          return {
-            ...doc,
-            status: 'Submitted',
-            attachments: replaceExisting ? [newAtt] : [newAtt, ...doc.attachments],
-          };
-        }),
-        syncQueue: [...prev.syncQueue, ...queueIfOffline(`Document ${file.fileName}`, 'document')],
-      }));
-      pushToast(replaceExisting ? 'Document replaced and submitted for review.' : 'Document uploaded and submitted.', 'success');
-    },
-    [isOffline, pushToast, user?.name]
-  );
-
-  const removeDocumentAttachment = useCallback(
-    (docReqId: string, attachmentId: string) => {
-      setState((prev) => ({
-        ...prev,
-        documents: prev.documents.map((doc) => {
-          if (doc.id !== docReqId) return doc;
-          const remaining = doc.attachments.filter((a) => a.id !== attachmentId);
-          return {
-            ...doc,
-            attachments: remaining,
-            status: remaining.length === 0 ? 'Not Submitted' : doc.status,
-          };
-        }),
-      }));
-      pushToast('Document attachment removed.', 'info');
-    },
-    [pushToast]
   );
 
   const acknowledgeTravel = useCallback(
@@ -525,41 +348,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [pushToast]
   );
 
-  const updateInstituteContact = useCallback(
-    (patch: { primaryContactName: string; primaryContactRole: string; phone: string; website: string }) => {
-      setState((prev) => ({
-        ...prev,
-        instituteProfile: { ...prev.instituteProfile, ...patch },
-      }));
-      pushToast('Institute contact details updated locally.', 'success');
-    },
-    [pushToast]
-  );
-
   // Role-scoped data accessors (UI projection; authoritative enforcement lives on Laravel backend)
   const getAuthorizedAudits = useCallback(() => {
     if (!user) return [];
-    if (user.role === 'auditor') {
-      return state.audits.filter((a) => a.authorizedAuditorIds.includes(user.id));
-    }
-    return state.audits.filter((a) => a.instituteId === user.instituteId);
+    return state.audits.filter((a) => a.authorizedAuditorIds.includes(user.id));
   }, [state.audits, user]);
-
-  const getScopedDocuments = useCallback(() => {
-    if (!user) return [];
-    if (user.role === 'institute') {
-      return state.documents.filter((d) => d.instituteId === user.instituteId);
-    }
-    return state.documents;
-  }, [state.documents, user]);
 
   const getScopedFindings = useCallback(() => {
     if (!user) return [];
-    if (user.role === 'institute') {
-      return state.findings.filter((f) => f.instituteId === user.instituteId);
-    }
-    return state.findings;
-  }, [state.findings, user]);
+    const authorizedIds = new Set(
+      state.audits.filter((a) => a.authorizedAuditorIds.includes(user.id)).map((a) => a.id)
+    );
+    return state.findings.filter((f) => authorizedIds.has(f.auditId));
+  }, [state.audits, state.findings, user]);
 
   const getRoleNotifications = useCallback(() => {
     if (!user) return [];
@@ -589,15 +390,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         createFindingDraft,
         updateFindingNotes,
         reviewCapSubmission,
-        submitCapResponse,
-        addDocumentAttachment,
-        removeDocumentAttachment,
         acknowledgeTravel,
         markNotificationRead,
         markAllNotificationsRead,
-        updateInstituteContact,
         getAuthorizedAudits,
-        getScopedDocuments,
         getScopedFindings,
         getRoleNotifications,
       }}

@@ -1,7 +1,6 @@
 import React from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
-import { UserRole } from './types/mtiaas';
 import { AppShell } from './components/AppShell';
 import { ForgotPasswordPage, LoginPage, ResetPasswordPage, SplashScreen } from './pages/AuthPages';
 import { AuditorDashboard } from './pages/auditor/AuditorDashboard';
@@ -14,29 +13,18 @@ import {
   AuditorSchedulePage,
   AuditorTravelPage,
 } from './pages/auditor/AuditorModules';
-import { InstituteDashboard } from './pages/institute/InstituteDashboard';
-import { AuditDocumentsPage } from './pages/institute/AuditDocuments';
-import {
-  InstituteAccreditationPage,
-  InstituteAuditsPage,
-  InstituteCapPage,
-  InstituteProfilePage,
-} from './pages/institute/InstituteModules';
 import { NotificationsPage } from './pages/NotificationsPage';
 
-const RequireRole: React.FC<{ role: UserRole; children: React.ReactNode }> = ({ role, children }) => {
+const RequireAuditor: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useApp();
   if (!user) return <Navigate to="/login" replace />;
-  if (user.role !== role) {
-    return <Navigate to={user.role === 'auditor' ? '/auditor' : '/institute'} replace />;
-  }
   return <AppShell>{children}</AppShell>;
 };
 
 const RootRedirect: React.FC = () => {
   const { user } = useApp();
   if (user) {
-    return <Navigate to={user.role === 'auditor' ? '/auditor' : '/institute'} replace />;
+    return <Navigate to="/auditor" replace />;
   }
   return <SplashScreen />;
 };
@@ -54,26 +42,17 @@ export default function App() {
           <Route path="/reset-password" element={<ResetPasswordPage />} />
 
           {/* Auditor Portal */}
-          <Route path="/auditor" element={<RequireRole role="auditor"><AuditorDashboard /></RequireRole>} />
-          <Route path="/auditor/audits" element={<RequireRole role="auditor"><AuditorAuditsPage /></RequireRole>} />
-          <Route path="/auditor/audits/:auditId" element={<RequireRole role="auditor"><AuditDetailsPage /></RequireRole>} />
-          <Route path="/auditor/checklist" element={<RequireRole role="auditor"><ChecklistExecutionPage /></RequireRole>} />
-          <Route path="/auditor/checklist/:auditId" element={<RequireRole role="auditor"><ChecklistExecutionPage /></RequireRole>} />
-          <Route path="/auditor/evidence" element={<RequireRole role="auditor"><AuditorEvidencePage /></RequireRole>} />
-          <Route path="/auditor/findings" element={<RequireRole role="auditor"><AuditorFindingsPage /></RequireRole>} />
-          <Route path="/auditor/schedule" element={<RequireRole role="auditor"><AuditorSchedulePage /></RequireRole>} />
-          <Route path="/auditor/travel" element={<RequireRole role="auditor"><AuditorTravelPage /></RequireRole>} />
-          <Route path="/auditor/notifications" element={<RequireRole role="auditor"><NotificationsPage /></RequireRole>} />
-          <Route path="/auditor/profile" element={<RequireRole role="auditor"><AuditorProfilePage /></RequireRole>} />
-
-          {/* Training Institute Portal */}
-          <Route path="/institute" element={<RequireRole role="institute"><InstituteDashboard /></RequireRole>} />
-          <Route path="/institute/audits" element={<RequireRole role="institute"><InstituteAuditsPage /></RequireRole>} />
-          <Route path="/institute/documents" element={<RequireRole role="institute"><AuditDocumentsPage /></RequireRole>} />
-          <Route path="/institute/cap" element={<RequireRole role="institute"><InstituteCapPage /></RequireRole>} />
-          <Route path="/institute/accreditation" element={<RequireRole role="institute"><InstituteAccreditationPage /></RequireRole>} />
-          <Route path="/institute/notifications" element={<RequireRole role="institute"><NotificationsPage /></RequireRole>} />
-          <Route path="/institute/profile" element={<RequireRole role="institute"><InstituteProfilePage /></RequireRole>} />
+          <Route path="/auditor" element={<RequireAuditor><AuditorDashboard /></RequireAuditor>} />
+          <Route path="/auditor/audits" element={<RequireAuditor><AuditorAuditsPage /></RequireAuditor>} />
+          <Route path="/auditor/audits/:auditId" element={<RequireAuditor><AuditDetailsPage /></RequireAuditor>} />
+          <Route path="/auditor/checklist" element={<RequireAuditor><ChecklistExecutionPage /></RequireAuditor>} />
+          <Route path="/auditor/checklist/:auditId" element={<RequireAuditor><ChecklistExecutionPage /></RequireAuditor>} />
+          <Route path="/auditor/evidence" element={<RequireAuditor><AuditorEvidencePage /></RequireAuditor>} />
+          <Route path="/auditor/findings" element={<RequireAuditor><AuditorFindingsPage /></RequireAuditor>} />
+          <Route path="/auditor/schedule" element={<RequireAuditor><AuditorSchedulePage /></RequireAuditor>} />
+          <Route path="/auditor/travel" element={<RequireAuditor><AuditorTravelPage /></RequireAuditor>} />
+          <Route path="/auditor/notifications" element={<RequireAuditor><NotificationsPage /></RequireAuditor>} />
+          <Route path="/auditor/profile" element={<RequireAuditor><AuditorProfilePage /></RequireAuditor>} />
 
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />

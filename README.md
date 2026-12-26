@@ -1,15 +1,14 @@
 # MTIAAS — Marine Training Institute Audit & Accreditation System (Mobile UI Prototype)
 
-A mobile-first, Capacitor-ready React + TypeScript + Tailwind CSS UI prototype supporting two role-separated portals: the **Auditor Portal** and the **Training Institute Portal**.
+A mobile-first, Capacitor-ready React + TypeScript + Tailwind CSS UI prototype for the **MTIAAS Auditor Portal**.
 
 > **Prototype notice:** This application uses local mock data persisted in `localStorage`. Authentication, uploads, findings workflow, CAP review, and offline sync queue actions are simulated client-side. No live Laravel backend or production database is connected.
 
-## Demo Accounts
+## Demo Account
 
 - **Auditor Portal:** `auditor@mtiaas.demo` / `Demo@123`
-- **Training Institute Portal:** `institute@mtiaas.demo` / `Demo@123`
 
-You can also switch between demo roles anytime via the **More** menu, desktop sidebar, or Profile screen, and reset all local edits via **Reset Demo Data**.
+You can reset all local edits anytime via **Reset Demo Data** inside the **Profile** screen.
 
 ## Getting Started
 
@@ -50,19 +49,6 @@ npm run build
 - **Travel & Lodging:** Private transport segments, hotel confirmation, booking document preview, itinerary acknowledgement
 - **Notifications Centre:** Read/unread states, filter, Mark all read, deep links
 - **Profile & Credentials:** Read-only auditor profile, authorizations, qualifications, CPD progress, offline simulation toggle, Reset Demo Data
-
-### Training Institute Portal
-- **Dashboard:** Campus banner, accreditation status, pending documents/CAPs, active audit overview, recent notifications
-- **Audit Overview & History:** Active/Upcoming and Historical tabs scoped to the institute
-- **Audit Documents (Core):**
-  - Organized hierarchically by **Audit → Stream → Checklist Section → Document Requirement**
-  - Status tracking (`Not Submitted`, `Submitted`, `Under Review`, `Accepted`, `Rejected`, `Requires Revision`)
-  - Prominent auditor comments
-  - Simulated PDF, Word, Excel, and Image uploads with progress bar, interrupted-upload retry test, multiple attachments where allowed, replacement where authorized, and preview modal
-- **Corrective Action Plans:** Review auditor feedback, root cause & corrective action form, simulated evidence attachment, submit / resubmit rejected CAP
-- **Accreditation Information:** Certificate card & preview, approved course scope, validity, renewal window, completed audit history
-- **Institute Profile:** Read-only registered/accreditation data + editable primary contact demo fields
-- **Notifications Centre:** Role-scoped alerts with read/unread management
 
 ## Offline Support & Laravel Integration Readiness
 

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Award,
   Building2,
@@ -31,7 +32,13 @@ export const AuditorEvidencePage: React.FC = () => {
   const [allowCamera, setAllowCamera] = useState(true);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [selectedQuestionId, setSelectedQuestionId] = useState<string>('q-dck-2');
+  const authorizedQuestions = useMemo(
+    () => state.questions.filter((q) => audits.some((a) => a.id === q.auditId)),
+    [audits, state.questions]
+  );
+  const [selectedQuestionId, setSelectedQuestionId] = useState<string>(
+    () => authorizedQuestions[0]?.id ?? ''
+  );
 
   const authorizedEvidence = state.evidence.filter((ev) => audits.some((a) => a.id === ev.auditId));
   const previewItem = authorizedEvidence.find((e) => e.id === previewId);
@@ -86,6 +93,23 @@ export const AuditorEvidencePage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {authorizedQuestions.length > 0 && (
+        <label className="block max-w-sm text-xs font-medium text-slate-600">
+          Link next upload to question
+          <select
+            value={selectedQuestionId}
+            onChange={(e) => setSelectedQuestionId(e.target.value)}
+            className="mt-1 w-full min-h-[42px] px-3 rounded-xl border border-[#CBD5E1] bg-white text-xs text-[#0B2545]"
+          >
+            {authorizedQuestions.map((q) => (
+              <option key={q.id} value={q.id}>
+                Q {q.originalNumber} — {q.streamCode}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       {authorizedEvidence.length === 0 ? (
         <EmptyState
@@ -180,7 +204,7 @@ export const AuditorEvidencePage: React.FC = () => {
                 onChange={(e) => setSelectedQuestionId(e.target.value)}
                 className="mt-1 w-full min-h-[42px] px-3 rounded-xl border border-[#CBD5E1] bg-white text-xs"
               >
-                {state.questions.map((q) => (
+                {authorizedQuestions.map((q) => (
                   <option key={q.id} value={q.id}>
                     Q {q.originalNumber} — {q.streamCode}
                   </option>
@@ -210,6 +234,8 @@ export const AuditorEvidencePage: React.FC = () => {
 /* ---------------- Findings & CAP Review ---------------- */
 export const AuditorFindingsPage: React.FC = () => {
   const { getScopedFindings, updateFindingNotes, reviewCapSubmission, pushToast } = useApp();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const auditIdFilter = searchParams.get('auditId');
   const findings = getScopedFindings();
 
   const [filter, setFilter] = useState<'All' | 'CAP Submitted' | 'CAP Required' | 'Closed'>('All');
@@ -219,6 +245,7 @@ export const AuditorFindingsPage: React.FC = () => {
   const [decisionConfirm, setDecisionConfirm] = useState<'accept' | 'reject' | null>(null);
 
   const visible = findings.filter((f) => {
+    if (auditIdFilter && f.auditId !== auditIdFilter) return false;
     if (filter === 'All') return true;
     if (filter === 'CAP Required') return f.status === 'CAP Required' || f.status === 'CAP Rejected';
     return f.status === filter;
@@ -271,6 +298,24 @@ export const AuditorFindingsPage: React.FC = () => {
           </button>
         ))}
       </div>
+
+      {auditIdFilter && (
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-[#ECFEFF] border border-[#A5F3FC] px-3.5 py-2 text-xs text-[#0B2545]">
+          <span>
+            Filtered to audit:{' '}
+            <span className="font-mono font-semibold">
+              {findings.find((f) => f.auditId === auditIdFilter)?.auditRef ?? auditIdFilter}
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setSearchParams({})}
+            className="font-semibold text-[#0E7490] hover:underline shrink-0"
+          >
+            Show all audits
+          </button>
+        </div>
+      )}
 
       {visible.length === 0 ? (
         <EmptyState
@@ -677,7 +722,7 @@ export const AuditorTravelPage: React.FC = () => {
 
 /* ---------------- Auditor Profile & Credentials ---------------- */
 export const AuditorProfilePage: React.FC = () => {
-  const { state, simulatedOffline, setSimulatedOffline, resetDemoData, switchRole } = useApp();
+  const { state, simulatedOffline, setSimulatedOffline, resetDemoData } = useApp();
   const profile = state.auditorProfile;
   const cpdPct = Math.round((profile.cpdHoursCompleted / profile.cpdHoursRequired) * 100);
   const [resetOpen, setResetOpen] = useState(false);
@@ -788,13 +833,6 @@ export const AuditorProfilePage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap gap-2.5 pt-2 border-t border-[#EDF1F6]">
-          <button
-            type="button"
-            onClick={() => switchRole('institute')}
-            className="min-h-[42px] px-4 rounded-xl border border-[#0E7490] text-[#0E7490] text-xs font-semibold"
-          >
-            Preview Institute Portal
-          </button>
           <button
             type="button"
             onClick={() => setResetOpen(true)}

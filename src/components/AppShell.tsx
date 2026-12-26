@@ -4,13 +4,9 @@ import {
   Award,
   Bell,
   Briefcase,
-  Building2,
   CalendarDays,
   ChevronRight,
   ClipboardCheck,
-  FileCheck2,
-  FolderOpen,
-  History,
   Home,
   LayoutGrid,
   LogOut,
@@ -41,7 +37,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     setSimulatedOffline,
     syncQueuedChanges,
     state,
-    switchRole,
     logout,
     toasts,
     dismissToast,
@@ -57,7 +52,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
   const unreadCount = getRoleNotifications().filter((n) => !n.read).length;
 
-  const auditorBottomNav: NavItem[] = [
+  const bottomNav: NavItem[] = [
     { to: '/auditor', label: 'Home', icon: Home, end: true },
     { to: '/auditor/audits', label: 'My Audits', icon: Briefcase },
     { to: '/auditor/checklist', label: 'Checklist', icon: ClipboardCheck },
@@ -65,31 +60,13 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     { to: '/auditor/profile', label: 'Profile', icon: UserCircle2 },
   ];
 
-  const auditorMoreLinks = [
+  const moreLinks = [
     { to: '/auditor/findings', label: 'Findings & CAP', description: 'Review findings and CAP submissions', icon: ShieldAlert },
     { to: '/auditor/evidence', label: 'Evidence Library', description: 'Captured photos and inspection files', icon: Camera },
     { to: '/auditor/schedule', label: 'Audit Schedule', description: 'Calendar dates and session times', icon: CalendarDays },
     { to: '/auditor/travel', label: 'Travel & Hotel', description: 'Itineraries and booking documents', icon: Plane },
     { to: '/auditor/profile', label: 'Credentials & CPD', description: 'Authorizations and training record', icon: Award },
   ];
-
-  const instituteBottomNav: NavItem[] = [
-    { to: '/institute', label: 'Home', icon: Home, end: true },
-    { to: '/institute/audits', label: 'Audits', icon: Briefcase },
-    { to: '/institute/documents', label: 'Documents', icon: FolderOpen },
-    { to: '/institute/notifications', label: 'Alerts', icon: Bell, badge: unreadCount },
-    { to: '/institute/profile', label: 'Profile', icon: UserCircle2 },
-  ];
-
-  const instituteMoreLinks = [
-    { to: '/institute/cap', label: 'Corrective Actions', description: 'Submit and track finding responses', icon: FileCheck2 },
-    { to: '/institute/accreditation', label: 'Accreditation', description: 'Certificate, scope and approved courses', icon: Award },
-    { to: '/institute/audits?tab=history', label: 'Audit History', description: 'Past surveillance and closure records', icon: History },
-    { to: '/institute/profile', label: 'Institute Information', description: 'Provider, centre and contact details', icon: Building2 },
-  ];
-
-  const bottomNav = user.role === 'auditor' ? auditorBottomNav : instituteBottomNav;
-  const moreLinks = user.role === 'auditor' ? auditorMoreLinks : instituteMoreLinks;
 
   const pageTitle = (() => {
     const p = location.pathname;
@@ -103,23 +80,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     if (p.startsWith('/auditor/travel')) return 'Travel & Lodging';
     if (p.startsWith('/auditor/notifications')) return 'Notifications';
     if (p.startsWith('/auditor/profile')) return 'Auditor Profile';
-
-    if (p === '/institute') return 'Institute Portal';
-    if (p.startsWith('/institute/audits')) return 'Audit Overview';
-    if (p.startsWith('/institute/documents')) return 'Audit Documents';
-    if (p.startsWith('/institute/cap')) return 'Corrective Actions';
-    if (p.startsWith('/institute/accreditation')) return 'Accreditation';
-    if (p.startsWith('/institute/notifications')) return 'Notifications';
-    if (p.startsWith('/institute/profile')) return 'Institute Profile';
     return 'MTIAAS';
   })();
-
-  const handleSwitchRole = async () => {
-    const nextRole = user.role === 'auditor' ? 'institute' : 'auditor';
-    await switchRole(nextRole);
-    setMoreOpen(false);
-    navigate(nextRole === 'auditor' ? '/auditor' : '/institute');
-  };
 
   const handleConfirmLogout = () => {
     setLogoutOpen(false);
@@ -134,9 +96,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[#0B2545] text-white z-30">
         <div className="px-5 py-5 border-b border-white/10">
           <BrandMark inverted />
-          <p className="text-xs text-slate-300 mt-2">
-            {user.role === 'auditor' ? 'Auditor Portal' : 'Training Institute Portal'}
-          </p>
+          <p className="text-xs text-slate-300 mt-2">Auditor Portal</p>
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
@@ -198,13 +158,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               {isOffline ? <WifiOff size={14} className="text-amber-300" /> : <Wifi size={14} className="text-[#67E8F9]" />}
               {isOffline ? 'Offline Mode Active' : 'Online (Prototype)'}
             </span>
-          </button>
-          <button
-            type="button"
-            onClick={handleSwitchRole}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border border-white/20 text-white hover:bg-white/10"
-          >
-            Switch to {user.role === 'auditor' ? 'Institute' : 'Auditor'}
           </button>
           <button
             type="button"
@@ -336,7 +289,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       <BottomSheet
         open={moreOpen}
         onClose={() => setMoreOpen(false)}
-        title={user.role === 'auditor' ? 'Auditor Modules' : 'Institute Modules'}
+        title="Auditor Modules"
         subtitle={`${user.name} · ${user.reference}`}
       >
         <div className="divide-y divide-[#EDF1F6]">
@@ -385,14 +338,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
           <button
             type="button"
-            onClick={handleSwitchRole}
-            className="w-full min-h-[46px] px-4 rounded-xl border border-[#0E7490] text-[#0E7490] text-sm font-semibold hover:bg-[#ECFEFF]"
-          >
-            Switch Demo to {user.role === 'auditor' ? 'Training Institute Portal' : 'Auditor Portal'}
-          </button>
-
-          <button
-            type="button"
             onClick={() => setLogoutOpen(true)}
             className="w-full min-h-[46px] px-4 rounded-xl bg-[#F1F5F9] text-red-700 text-sm font-semibold flex items-center justify-center gap-2 hover:bg-red-50"
           >
@@ -405,7 +350,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       <ConfirmDialog
         open={logoutOpen}
         title="Sign out of MTIAAS?"
-        message="Any offline checklist drafts or documents saved locally will stay in this browser prototype until you reset demo data."
+        message="Any offline checklist drafts or evidence saved locally will stay in this browser prototype until you reset demo data."
         confirmLabel="Sign Out"
         tone="danger"
         onConfirm={handleConfirmLogout}

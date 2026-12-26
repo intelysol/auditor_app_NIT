@@ -53,7 +53,7 @@ export const NotificationsPage: React.FC = () => {
         <div>
           <h1 className="text-xl font-bold text-[#0B2545]">Notifications</h1>
           <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-            {unreadCount} unread alert{unreadCount === 1 ? '' : 's'} for your {user.role === 'auditor' ? 'auditor' : 'institute'} account
+            {unreadCount} unread alert{unreadCount === 1 ? '' : 's'} for your auditor account
           </p>
         </div>
 

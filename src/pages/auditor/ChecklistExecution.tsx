@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -87,17 +87,26 @@ export const ChecklistExecutionPage: React.FC = () => {
     setCurrentIndex(0);
   }, [selectedAudit?.id]);
 
+  const responsesRef = useRef(state.responses);
+  useEffect(() => {
+    responsesRef.current = state.responses;
+  }, [state.responses]);
+
+  const currentSectionId = currentQuestion?.sectionId;
+
   // Load saved response into draft form whenever current question changes
   useEffect(() => {
-    if (!currentQuestion) return;
-    const existing = state.responses[currentQuestion.id];
+    if (!currentQuestion?.id) return;
+    const existing = responsesRef.current[currentQuestion.id];
     setDraftValue(existing?.value ?? '');
     setDraftComment(existing?.comment ?? '');
     setDraftEvidenceRef(existing?.evidenceReference ?? '');
     setDraftFlagged(existing?.markedForReview ?? false);
     setIsDirty(false);
-    setExpandedSections((prev) => ({ ...prev, [currentQuestion.sectionId]: true }));
-  }, [currentQuestion?.id, state.responses]);
+    if (currentSectionId) {
+      setExpandedSections((prev) => ({ ...prev, [currentSectionId]: true }));
+    }
+  }, [currentQuestion?.id, currentSectionId]);
 
   // Warn before browser refresh when unsaved edits exist
   useEffect(() => {

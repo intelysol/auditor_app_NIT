@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
-  Building2,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -23,7 +22,7 @@ export const SplashScreen: React.FC = () => {
   useEffect(() => {
     const timer = setTimeout(() => {
       if (user) {
-        navigate(user.role === 'auditor' ? '/auditor' : '/institute', { replace: true });
+        navigate('/auditor', { replace: true });
       } else {
         navigate('/login', { replace: true });
       }
@@ -48,7 +47,7 @@ export const SplashScreen: React.FC = () => {
         </div>
         <button
           type="button"
-          onClick={() => navigate(user ? (user.role === 'auditor' ? '/auditor' : '/institute') : '/login', { replace: true })}
+          onClick={() => navigate(user ? '/auditor' : '/login', { replace: true })}
           className="mt-6 min-h-[44px] px-5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold text-white transition-colors"
         >
           Continue
@@ -77,8 +76,8 @@ export const LoginPage: React.FC = () => {
     }
     setLoading(true);
     try {
-      const authed = await login(email, password);
-      navigate(authed.role === 'auditor' ? '/auditor' : '/institute', { replace: true });
+      await login(email, password);
+      navigate('/auditor', { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign-in failed.');
     } finally {
@@ -86,12 +85,12 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const quickDemo = async (role: 'auditor' | 'institute') => {
+  const quickDemo = async () => {
     setError(null);
     setLoading(true);
     try {
-      await switchRole(role);
-      navigate(role === 'auditor' ? '/auditor' : '/institute', { replace: true });
+      await switchRole('auditor');
+      navigate('/auditor', { replace: true });
     } finally {
       setLoading(false);
     }
@@ -119,7 +118,7 @@ export const LoginPage: React.FC = () => {
             Marine Training Institute Audit &amp; Accreditation
           </h1>
           <p className="text-sm lg:text-base text-slate-200 mt-3 leading-relaxed">
-            Conduct field checklist inspections, capture verified evidence, manage institute submissions, and track corrective action closure from one mobile workspace.
+            Conduct field checklist inspections, capture verified evidence, review audit findings, and evaluate corrective action plans from one mobile auditor workspace.
           </p>
           <p className="hidden lg:block mt-6 text-xs text-slate-300">
             Interactive UI prototype · Local mock data · Designed for future MTIAAS Laravel API integration
@@ -133,42 +132,28 @@ export const LoginPage: React.FC = () => {
           <div className="mb-6">
             <h2 className="text-xl font-bold text-[#0B2545]">Sign in to MTIAAS</h2>
             <p className="text-sm text-slate-500 mt-1">
-              Use one of the prototype demo accounts below or enter credentials.
+              Use the prototype auditor demo account below or enter your credentials.
             </p>
           </div>
 
-          {/* Demo Role Selection */}
-          <div className="grid sm:grid-cols-2 gap-3 mb-6">
+          {/* Demo Account Quick Access */}
+          <div className="mb-5">
             <button
               type="button"
               disabled={loading}
-              onClick={() => quickDemo('auditor')}
-              className="min-h-[82px] text-left p-3.5 rounded-2xl bg-white border border-[#DCE2EA] hover:border-[#0E7490] active:scale-[0.99] transition-all flex flex-col justify-between"
+              onClick={quickDemo}
+              className="w-full min-h-[72px] text-left p-4 rounded-2xl bg-white border border-[#DCE2EA] hover:border-[#0E7490] active:scale-[0.99] transition-all flex items-center justify-between gap-3"
             >
-              <div className="flex items-center justify-between w-full">
-                <ShieldCheck size={19} className="text-[#0E7490]" />
-                <ArrowRight size={15} className="text-slate-400" />
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="h-10 w-10 rounded-xl bg-[#ECFEFF] text-[#0E7490] flex items-center justify-center shrink-0">
+                  <ShieldCheck size={20} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-[#0B2545]">Auditor Demo Account</p>
+                  <p className="text-xs font-mono text-slate-500 truncate">auditor@mtiaas.demo</p>
+                </div>
               </div>
-              <div className="mt-2">
-                <p className="text-sm font-bold text-[#0B2545]">Auditor Demo</p>
-                <p className="text-[11px] font-mono text-slate-500 truncate">auditor@mtiaas.demo</p>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => quickDemo('institute')}
-              className="min-h-[82px] text-left p-3.5 rounded-2xl bg-white border border-[#DCE2EA] hover:border-[#0E7490] active:scale-[0.99] transition-all flex flex-col justify-between"
-            >
-              <div className="flex items-center justify-between w-full">
-                <Building2 size={19} className="text-[#0B2545]" />
-                <ArrowRight size={15} className="text-slate-400" />
-              </div>
-              <div className="mt-2">
-                <p className="text-sm font-bold text-[#0B2545]">Institute Demo</p>
-                <p className="text-[11px] font-mono text-slate-500 truncate">institute@mtiaas.demo</p>
-              </div>
+              <ArrowRight size={17} className="text-slate-400 shrink-0" />
             </button>
           </div>
 
