@@ -1,0 +1,6 @@
+{
+  "name": "MTIAAS — Marine Training Institute Audit & Accreditation System",
+  "description": "Mobile-first enterprise prototype for maritime training institute accreditation, checklist execution, evidence capture, document submission, and corrective action tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
